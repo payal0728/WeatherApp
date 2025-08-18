@@ -1,31 +1,47 @@
 
-resultElmt = document.querySelector('#result')
-cityNameElmt = document.querySelector('#cityName')
+async function getWeather() {
+  const city = document.getElementById("cityInput").value.trim();
+  const resultDiv = document.getElementById("weatherResult");
+  const apiKey = "65f36458a17d487daf7165637252507"; 
 
+  
+  resultDiv.innerHTML = "";
 
-async function fetchWeather(city){
-        await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=ca018df54353f065aaed7d802825b8be`)
-        .then((responce)=>responce.json())
-        .then((data)=>displayWeather(data))
-        .catch((err)=>console.log(err))
+  if (!city) {
+    resultDiv.innerHTML = "<p style='color:red;'>Please enter a city name.</p>";
+    return;
+  }
+
+  resultDiv.innerHTML = "<p>Loading...</p>";
+
+  try {
+    const response = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
+        city
+      )}&appid=${apiKey}&units=metric`
+    );
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error("City not found. Please enter a valid city.");
+      } else {
+        throw new Error("Failed to fetch weather data. Try again later.");
+      }
+    }
+
+    const data = await response.json();
+
+    const weatherInfo = `
+      <h2>${data.name}, ${data.sys.country}</h2>
+      <p><strong>Temperature:</strong> ${data.main.temp}°C</p>
+      <p><strong>Feels Like:</strong> ${data.main.feels_like}°C</p>
+      <p><strong>Condition:</strong> ${data.weather[0].description}</p>
+      <p><strong>Humidity:</strong> ${data.main.humidity}%</p>
+      <p><strong>Wind Speed:</strong> ${data.wind.speed} m/s</p>
+    `;
+
+    resultDiv.innerHTML = weatherInfo;
+  } catch (error) {
+    resultDiv.innerHTML = `<p style="color:red;">${error.message}</p>`;
+  }
 }
-
-function displayWeather(data){
-    console.log(data)
-    resultElmt.innerHTML = `  
-                        <h1>${data.name}<span class='ps-4'>${data.sys.country}</span></h1>
-                        <p><span>${data.weather[0].main}</span>:<span>${data.weather[0].description}</span></p>
-                        <img src='https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png' alt='${data.weather[0].description}'>
-    `
-
-}
-
-async function handleSubmit(){
-    // e.preventDefault();
-    console.log("*************")
-    city = cityNameElmt.value
-    await fetchWeather(city)
-}
-
-
-// fetchWeather();
